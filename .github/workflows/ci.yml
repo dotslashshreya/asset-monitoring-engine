@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Debug + AddressSanitizer + UBSan
+            preset: asan
+          - name: ThreadSanitizer
+            preset: tsan
+          - name: Release
+            preset: release
+
+    env:
+      ASAN_OPTIONS: detect_leaks=1:abort_on_error=1:strict_string_checks=1
+      UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+      TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      # Newer kernels randomise mmap addresses with more bits than ThreadSanitizer's
+      # memory layout expects, which makes it abort at startup.
+      - name: Make the address space usable for ThreadSanitizer
+        if: matrix.preset == 'tsan'
+        run: sudo sysctl vm.mmap_rnd_bits=28
+
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }} -G Ninja
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
+
+      # The sanitizers check the CLI too: a leak or data race in the app fails the job.
+      - name: Run assetd on the sample feed
+        run: ./build/${{ matrix.preset }}/assetd --feed data/readings.csv --work-orders build/work_orders.csv
+
+      - name: Run assetd on a simulated feed
+        run: ./build/${{ matrix.preset }}/assetd --simulate 500 --seed 1 --quiet --work-orders build/work_orders_sim.csv

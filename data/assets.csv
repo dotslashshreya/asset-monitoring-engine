@@ -1,0 +1,8 @@
+id,type,name,location,pm_interval_hours,last_service
+P-101,pump,Chilled water pump 1,Plant room B1,720,2026-11-20T08:00
+P-102,pump,Chilled water pump 2,Plant room B1,720,2026-11-01T09:00
+P-103,pump,Condenser water pump,Roof plant,720,2026-11-25T08:00
+AHU-1,hvac,"Air handler 1 (floors 1-4)",Mechanical room 2,2160,2026-10-01T08:00
+AHU-2,hvac,"Air handler 2 (floors 5-8)",Mechanical room 3,2160,2026-09-15T08:00
+ELV-1,elevator,Passenger elevator A,Core A,720,2026-10-30T07:00
+ELV-2,elevator,Service elevator,Core B,720,2026-11-15T07:00
