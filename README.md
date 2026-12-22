@@ -1,12 +1,13 @@
-# assetd: asset monitoring and preventive-maintenance engine
+# asset-monitoring-engine
 
 A small C++20 engine that runs the loop at the heart of CMMS and IoT remote-monitoring
 software: sensor readings come in, unusual behaviour is spotted, work orders go out, and
 preventive maintenance stays on schedule.
 
 It monitors pumps, air handlers and elevators. Each asset type has its own failure rules.
-The input is a CSV feed or a built-in simulator. The CLI prints alerts as they happen, then
-the maintenance schedule, and writes every work-order event to a CSV log.
+The input is a CSV feed or a built-in simulator. The command-line program, `assetd`, prints
+alerts as they happen, then the maintenance schedule, and writes every work-order event to a
+CSV log.
 
 ```
  readings.csv / simulator
@@ -172,8 +173,10 @@ Maintenance schedule: 8 open work orders in dispatch order (earliest due, then m
 - **If `CsvWorkOrderLog`'s constructor throws after its `FileHandle` member is built, the
   member's destructor still runs.** A test checks this against `/dev/full` under
   LeakSanitizer.
-- **Each row is built in memory before anything is written, and flushed per event.** A
-  failure never leaves half a row behind, and the log survives a crash.
+- **Each row is built in memory before anything is written, and flushed per event.** Running
+  out of memory while building a row writes nothing, and rows already logged survive the
+  program crashing. A disk that fills up mid-write can still cut a row short; that failure
+  is reported as an exception.
 - **The scheduler records to the sink before changing its own state.** If the write fails,
   nothing changes and no work-order id is used up. That's the strong exception guarantee,
   and it is tested with a sink that throws on demand.
